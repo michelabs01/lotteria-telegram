@@ -41,3 +41,7 @@ Consulta la guida operativa per i baristi: **[Manuale Staff Bar](MANUALE_STAFF_B
 * `/classifica` - (Pubblico) Mostra la Top 10 dei partecipanti con piu biglietti attivi.
 * `/vincitori` - (Solo Admin) Mostra lo storico delle ultime 10 estrazioni con esito (`CLAIMED` / `EXPIRED`).
 * **Termux:Boot:** Inserire lo script di avvio in `~/.termux/boot/start-lotteria.sh` con `termux-wake-lock` e `nohup python lotteria_bar.py &` per riavvio automatico 24/7.
+
+## Aggiornamento v1.2 — Multi-Admin & Reset Manuale
+* **Multi-Admin:** Nel file `.env` e possibile inserire piu ID separati da virgola (`ADMIN_ID="ID1,ID2"`). Il primo ID riceve le notifiche di convalida al banco.
+* `/reset` - (Solo Admin) Azzera manualmente tutti i biglietti attivi nell'urna senza effettuare un'estrazione.

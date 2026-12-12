@@ -13,7 +13,7 @@ if os.path.exists(env_path):
                 config[k] = v.strip('"').strip("'")
 
 BOT_TOKEN = config.get("BOT_TOKEN", "")
-ADMIN_ID = int(config.get("ADMIN_ID", "0"))
+ADMIN_IDS = [int(x.strip()) for x in config.get("ADMIN_ID", "0").split(",") if x.strip()]
 DB_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "lotteria.db")
 
 def init_db():
@@ -53,7 +53,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(f"☕ *Lotteria del Baretto*\nCiao {user.first_name}! Biglietti attivi: *{tot}*", parse_mode="Markdown")
 
 async def genera(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if update.effective_user.id != ADMIN_ID: return
+    if update.effective_user.id not in ADMIN_IDS: return
     qty = int(context.args[0]) if len(context.args) > 0 else 5
     pts = int(context.args[1]) if len(context.args) > 1 else 1
     bot_username = (await context.bot.get_me()).username
@@ -70,7 +70,7 @@ async def genera(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("✅ Codici generati:\n\n" + "\n".join(links), disable_web_page_preview=True)
 
 async def stato(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if update.effective_user.id != ADMIN_ID: return
+    if update.effective_user.id not in ADMIN_IDS: return
     conn = sqlite3.connect(DB_FILE)
     c = conn.cursor()
     c.execute("SELECT COUNT(*), COALESCE(SUM(tickets), 0) FROM users WHERE tickets > 0")
@@ -91,12 +91,12 @@ async def expire_prize(context: ContextTypes.DEFAULT_TYPE):
         conn.commit()
         try:
             await context.bot.send_message(winner_id, f"⌛ Tempo scaduto per il premio *{prize}*!", parse_mode="Markdown")
-            await context.bot.send_message(ADMIN_ID, f"⚠️ Premio *{prize}* scaduto. Puoi rifare /estrai.", parse_mode="Markdown")
+            await context.bot.send_message(ADMIN_IDS[0], f"⚠️ Premio *{prize}* scaduto. Puoi rifare /estrai.", parse_mode="Markdown")
         except Exception: pass
     conn.close()
 
 async def estrai(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if update.effective_user.id != ADMIN_ID: return
+    if update.effective_user.id not in ADMIN_IDS: return
     prize = " ".join(context.args) if context.args else "Caffè o Brioche Gratis"
     conn = sqlite3.connect(DB_FILE)
     c = conn.cursor()
@@ -130,7 +130,7 @@ async def button_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
             c.execute("UPDATE winners SET status = 'CLAIMED' WHERE id = ?", (row_id,))
             conn.commit()
             await query.edit_message_text(f"✅ *PREMIO CONVALIDATO!*\nPremio: *{row[1]}*", parse_mode="Markdown")
-            await context.bot.send_message(ADMIN_ID, f"🎉 *{row[2]}* ha convalidato: *{row[1]}*!", parse_mode="Markdown")
+            await context.bot.send_message(ADMIN_IDS[0], f"🎉 *{row[2]}* ha convalidato: *{row[1]}*!", parse_mode="Markdown")
         else:
             await query.edit_message_text("⚠️ Premio già riscattato o scaduto.")
         conn.close()
@@ -138,7 +138,7 @@ async def button_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
 import io, qrcode
 
 async def qr(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if update.effective_user.id != ADMIN_ID: return
+    if update.effective_user.id not in ADMIN_IDS: return
     pts = int(context.args[0]) if len(context.args) > 0 else 1
     bot_username = (await context.bot.get_me()).username
     c_str = secrets.token_hex(4).upper()
@@ -166,7 +166,7 @@ async def classifica(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("🏆 *Top 10 Biglietti Attivi*\n\n" + "\n".join(lines), parse_mode="Markdown")
 
 async def vincitori(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if update.effective_user.id != ADMIN_ID: return
+    if update.effective_user.id not in ADMIN_IDS: return
     conn = sqlite3.connect(DB_FILE)
     c = conn.cursor()
     c.execute("SELECT first_name, prize, status, created_at FROM winners ORDER BY id DESC LIMIT 10")
@@ -177,10 +177,19 @@ async def vincitori(update: Update, context: ContextTypes.DEFAULT_TYPE):
     lines = [f"• {dt[:16].replace('T',' ')} | *{fn}* — {pr} [{st}]" for fn, pr, st, dt in rows]
     await update.message.reply_text("📜 *Ultimi 10 Vincitori*\n\n" + "\n".join(lines), parse_mode="Markdown")
 
+async def reset(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if update.effective_user.id not in ADMIN_IDS: return
+    conn = sqlite3.connect(DB_FILE)
+    c = conn.cursor()
+    c.execute("UPDATE users SET tickets = 0")
+    conn.commit()
+    conn.close()
+    await update.message.reply_text("🧹 Urna azzerata manualmente! Tutti i biglietti attivi sono stati portati a 0.")
+
 def main():
     init_db()
     app = Application.builder().token(BOT_TOKEN).build()
-    for cmd, fn in [("id", cmd_id), ("start", start), ("genera", genera), ("qr", qr), ("stato", stato), ("classifica", classifica), ("vincitori", vincitori), ("estrai", estrai)]:
+    for cmd, fn in [("id", cmd_id), ("start", start), ("genera", genera), ("qr", qr), ("stato", stato), ("classifica", classifica), ("vincitori", vincitori), ("reset", reset), ("estrai", estrai)]:
         app.add_handler(CommandHandler(cmd, fn))
     app.add_handler(CallbackQueryHandler(button_callback))
     print("🤖 Bot Lotteria avviato!")
