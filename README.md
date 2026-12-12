@@ -36,3 +36,8 @@ Sistema completo di **lotteria istantanea per bar e locali** basato su Telegram,
 
 ## Documentazione per il Personale
 Consulta la guida operativa per i baristi: **[Manuale Staff Bar](MANUALE_STAFF_BAR.md)**
+
+## Nuovi Comandi (v1.1) & Avvio Automatico
+* `/classifica` - (Pubblico) Mostra la Top 10 dei partecipanti con piu biglietti attivi.
+* `/vincitori` - (Solo Admin) Mostra lo storico delle ultime 10 estrazioni con esito (`CLAIMED` / `EXPIRED`).
+* **Termux:Boot:** Inserire lo script di avvio in `~/.termux/boot/start-lotteria.sh` con `termux-wake-lock` e `nohup python lotteria_bar.py &` per riavvio automatico 24/7.

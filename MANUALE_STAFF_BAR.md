@@ -22,3 +22,7 @@ Apri la chat del bot **Lotteria del Baretto** sul dispositivo del banco:
 
 ## Se il bot non risponde
 Controlla che il telefono server del bar sia acceso, connesso al Wi-Fi e con Termux aperto (se fermo su `$`, scrivi `python lotteria_bar.py` e premi Invio).
+
+## Comandi Extra Utili
+* **`/classifica`** -> Mostra i 10 clienti con piu biglietti accumulati nel turno attuale.
+* **`/vincitori`** -> Mostra lo storico degli ultimi 10 premi estratti e se sono stati ritirati (`CLAIMED`) o scaduti (`EXPIRED`).

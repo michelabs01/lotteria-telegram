@@ -154,10 +154,33 @@ async def qr(update: Update, context: ContextTypes.DEFAULT_TYPE):
     bio.seek(0)
     await update.message.reply_photo(photo=bio, caption=f"🎟️ QR Code monouso (+{pts} biglietto/i)\nCodice: {c_str}")
 
+async def classifica(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    conn = sqlite3.connect(DB_FILE)
+    c = conn.cursor()
+    c.execute("SELECT first_name, tickets FROM users WHERE tickets > 0 ORDER BY tickets DESC LIMIT 10")
+    rows = c.fetchall()
+    conn.close()
+    if not rows:
+        return await update.message.reply_text("📉 Nessun biglietto attivo in classifica al momento.")
+    lines = [f"{i+1}. {fn} — *{tks}* biglietti" for i, (fn, tks) in enumerate(rows)]
+    await update.message.reply_text("🏆 *Top 10 Biglietti Attivi*\n\n" + "\n".join(lines), parse_mode="Markdown")
+
+async def vincitori(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if update.effective_user.id != ADMIN_ID: return
+    conn = sqlite3.connect(DB_FILE)
+    c = conn.cursor()
+    c.execute("SELECT first_name, prize, status, created_at FROM winners ORDER BY id DESC LIMIT 10")
+    rows = c.fetchall()
+    conn.close()
+    if not rows:
+        return await update.message.reply_text("📭 Nessuna estrazione effettuata finora.")
+    lines = [f"• {dt[:16].replace('T',' ')} | *{fn}* — {pr} [{st}]" for fn, pr, st, dt in rows]
+    await update.message.reply_text("📜 *Ultimi 10 Vincitori*\n\n" + "\n".join(lines), parse_mode="Markdown")
+
 def main():
     init_db()
     app = Application.builder().token(BOT_TOKEN).build()
-    for cmd, fn in [("id", cmd_id), ("start", start), ("genera", genera), ("qr", qr), ("stato", stato), ("estrai", estrai)]:
+    for cmd, fn in [("id", cmd_id), ("start", start), ("genera", genera), ("qr", qr), ("stato", stato), ("classifica", classifica), ("vincitori", vincitori), ("estrai", estrai)]:
         app.add_handler(CommandHandler(cmd, fn))
     app.add_handler(CallbackQueryHandler(button_callback))
     print("🤖 Bot Lotteria avviato!")
